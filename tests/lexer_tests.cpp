@@ -3,17 +3,29 @@
 #include <cassert>
 
 void test_plus_with_spaces() {
-    Lexer lexer(" + ");
+    Lexer lexer("1 + 2");
+
+    const Token zahl1 = lexer.next();
+    assert(zahl1.kind == TokenKind::IntegerLiteral);
+    assert(zahl1.text == "1");
+    assert(zahl1.begin == 0);
+    assert(zahl1.end == 1);
 
     const Token plus =  lexer.next();
     assert(plus.kind == TokenKind::Plus);
-    assert(plus.begin == 1);
-    assert(plus.end == 2);
+    assert(plus.begin == 2);
+    assert(plus.end == 3);
+
+    const Token zahl2 = lexer.next();
+    assert(zahl2.kind == TokenKind::IntegerLiteral);
+    assert(zahl2.text == "2");
+    assert(zahl2.begin == 4);
+    assert(zahl2.end == 5);
 
     const Token eof = lexer.next();
     assert(eof.kind == TokenKind::EndOfFile);
-    assert(eof.begin == 3);
-    assert(eof.end == 3);
+    assert(eof.begin == 5);
+    assert(eof.end == 5);
 }
 
 void test_plus_plus() {
@@ -46,6 +58,11 @@ void test_empty_string() {
 
 void test_one_space() {
     Lexer lexer(" ");
+
+    const Token indent = lexer.next();
+    assert(indent.kind == TokenKind::Indent);
+    assert(indent.begin == 0);
+    assert(indent.end == 1);
 
     const Token eof = lexer.next();
     assert(eof.kind == TokenKind::EndOfFile);
@@ -184,6 +201,53 @@ void test_newline() {
     assert(eof.end == 15);
 }
 
+void test_indent_dedent() {
+    Lexer lexer("a\n b\nc");
+
+    Token word1 = lexer.next();
+    assert(word1.kind == TokenKind::Word);
+    assert(word1.text == "a");
+    assert(word1.begin == 0);
+    assert(word1.end == 1);
+
+    Token newline1 = lexer.next();
+    assert(newline1.kind == TokenKind::NewLine);
+    assert(newline1.begin == 1);
+    assert(newline1.end == 2);
+
+    Token indent = lexer.next();
+    assert(indent.kind == TokenKind::Indent);
+    assert(indent.begin == 2);
+    assert(indent.end == 3);
+
+    Token word2 = lexer.next();
+    assert(word2.kind == TokenKind::Word);
+    assert(word2.text == "b");
+    assert(word2.begin == 3);
+    assert(word2.end == 4);
+
+    Token newline2 = lexer.next();
+    assert(newline2.kind == TokenKind::NewLine);
+    assert(newline2.begin == 4);
+    assert(newline2.end == 5);
+
+    Token dedent = lexer.next();
+    assert(dedent.kind == TokenKind::Dedent);
+    assert(dedent.begin == 5);
+    assert(dedent.end == 5);
+
+    Token word3 = lexer.next();
+    assert(word3.kind == TokenKind::Word);
+    assert(word3.text == "c");
+    assert(word3.begin == 5);
+    assert(word3.end == 6);
+
+    const Token eof = lexer.next();
+    assert(eof.kind == TokenKind::EndOfFile);
+    assert(eof.begin == 6);
+    assert(eof.end == 6);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -194,4 +258,5 @@ int main() {
     test_exit_wrong();
     test_exit_line();
     test_newline();
+    test_indent_dedent();
 }

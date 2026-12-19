@@ -1,8 +1,42 @@
 #include "lexer.hpp"
 
-void jumpToNextLiteral(std::string *source, std::size_t *position, std::size_t *size) {
-    while ((*position < *size) && source->at(*position) == ' ') {
-        (*position)++;
+Token Lexer::checkForIndentation() {
+    std::size_t begin = this->position;
+    if (this->last.kind == TokenKind::NewLine && !this->outOfRange()) {
+        std::size_t spaces = 0;
+        while (!this->outOfRange() && this->source.at(this->position) == ' ') {
+            spaces++;
+            this->position++;
+        }
+        if (this->indentation.back() < spaces) {
+            this->indentation.push_back(spaces);
+            return Token {
+                .kind = TokenKind::Indent,
+                .text = {},
+                .begin = begin,
+                .end = this->position,
+            };
+        } else if (this->indentation.back() > spaces) {
+            this->indentation.pop_back();
+            return Token {
+                .kind = TokenKind::Dedent,
+                .text = {},
+                .begin = begin,
+                .end = this->position,
+            };
+        }
+    }
+    return Token {
+        .kind = TokenKind::None,
+        .text = {},
+        .begin = {},
+        .end = {},
+    };
+}
+
+void Lexer::jumpToNextLiteral() {
+    while (!this->outOfRange() && this->source.at(this->position) == ' ') {
+        this->position++;
     }
 }
 
@@ -27,19 +61,24 @@ TokenKind getTokenKind(char c) {
     }
 }
 
-void consumeWhileSameKind(std::string *source, std::size_t *position, std::size_t *size, Token *token) {
-    while (*position < *size) {
-        char c = source->at(*position);
+void Lexer::consumeWhileSameKind(Token *token) {
+    while (!this->outOfRange()) {
+        char c = this->source.at(this->position);
         if (getTokenKind(c) != token->kind) {
             return;
         }
         token->text += c;
-        (*position)++;
+        this->position++;
     }
 }
 
 Token Lexer::next() {
-    jumpToNextLiteral(&this->source, &this->position, &this->size);
+    Token token = checkForIndentation();
+    if (token.kind != TokenKind::None) {
+        this->last = token;
+        return token;
+    }
+    jumpToNextLiteral();
     if (this->position >= this->size) {
         return Token{ 
             .kind = TokenKind::EndOfFile,
@@ -53,7 +92,7 @@ Token Lexer::next() {
     char c = this->source.at(this->position);
     this->position++;
 
-    Token token = Token{
+    token = Token{
         .kind = getTokenKind(c),
         .text = {},
         .begin = begin,
@@ -63,6 +102,7 @@ Token Lexer::next() {
     switch (token.kind) {
         case (TokenKind::LineFeed):
             token.kind = TokenKind::NewLine;
+            this->last = token;
             return token;
         case (TokenKind::CarriageReturn):
             if (this->position < this->size) {
@@ -72,18 +112,20 @@ Token Lexer::next() {
                     token.end = this->position;
                 }
             }
+            this->last = token;
             return token;
         case (TokenKind::Tabulator):
         case (TokenKind::Plus):
+            this->last = token;
             return token;
         case (TokenKind::IntegerLiteral):
             token.text += c;
-            consumeWhileSameKind(&this->source, &this->position, &this->size, &token);
+            consumeWhileSameKind(&token);
             token.end = this->position;
             break;
         case (TokenKind::Word):
             token.text += c;
-            consumeWhileSameKind(&this->source, &this->position, &this->size, &token);
+            consumeWhileSameKind(&token);
             if (token.text == "exit") {
                 token.kind = TokenKind::Exit;
             } else {
@@ -94,5 +136,6 @@ Token Lexer::next() {
         default:
             break;
     }
+    this->last = token;
     return token;
 }

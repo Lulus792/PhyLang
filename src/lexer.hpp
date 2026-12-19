@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include <cstddef>
 
 enum class TokenKind {
@@ -14,6 +15,8 @@ enum class TokenKind {
     Tabulator,
     CarriageReturn,
     NewLine,
+    Indent,
+    Dedent,
 };
 
 struct Token {
@@ -28,6 +31,21 @@ private:
     std::size_t position = 0;
     std::string source;
     std::size_t size;
+    std::vector<std::size_t> indentation = { 0 };
+    Token last = {
+        .kind = TokenKind::NewLine,
+        .text = {},
+        .begin = {},
+        .end = {},
+    };
+
+private:
+    inline bool outOfRange() {
+        return this->position >= this->size;
+    }
+    Token checkForIndentation();
+    void jumpToNextLiteral();
+    void consumeWhileSameKind(Token *token);
 
 public:
     Lexer(const std::string &source) : source(source), size(source.size()) {};

@@ -39,6 +39,6 @@ g++ -std=c++20 -Wall -Wextra -I src src/lexer.cpp tests/lexer_tests.cpp -o lexer
 ## Roadmap
 
 - [x] Tokenize basic input and track source positions.
-- [ ] Track indentation levels and emit `Indent` and `Dedent` tokens.
+- [x] Track indentation levels and emit `Indent` and `Dedent` tokens.
 - [ ] Parse expressions, statements, and nested blocks.
 - [ ] Generate x86-64 assembly for a minimal program.
