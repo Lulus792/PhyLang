@@ -59,11 +59,6 @@ void test_empty_string() {
 void test_one_space() {
     Lexer lexer(" ");
 
-    const Token indent = lexer.next();
-    assert(indent.kind == TokenKind::Indent);
-    assert(indent.begin == 0);
-    assert(indent.end == 1);
-
     const Token eof = lexer.next();
     assert(eof.kind == TokenKind::EndOfFile);
     assert(eof.begin == 1);

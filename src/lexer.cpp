@@ -1,29 +1,41 @@
 #include "lexer.hpp"
 
 Token Lexer::checkForIndentation() {
-    std::size_t begin = this->position;
     if (this->last.kind == TokenKind::NewLine && !this->outOfRange()) {
         std::size_t spaces = 0;
+        std::size_t begin = this->position;
         while (!this->outOfRange() && this->source.at(this->position) == ' ') {
             spaces++;
             this->position++;
         }
-        if (this->indentation.back() < spaces) {
-            this->indentation.push_back(spaces);
-            return Token {
-                .kind = TokenKind::Indent,
-                .text = {},
-                .begin = begin,
-                .end = this->position,
-            };
-        } else if (this->indentation.back() > spaces) {
-            this->indentation.pop_back();
-            return Token {
-                .kind = TokenKind::Dedent,
-                .text = {},
-                .begin = begin,
-                .end = this->position,
-            };
+        if (!this->outOfRange()) {
+            if (this->indentation.back() < spaces) {
+                begin += this->indentation.back();
+                this->indentation.push_back(spaces);
+                return Token {
+                    .kind = TokenKind::Indent,
+                    .text = {},
+                    .begin = begin,
+                    .end = this->position,
+                };
+            } else if (this->indentation.back() > spaces) {
+                jumpToNextLiteral(); 
+                if (!this->outOfRange() && this->source.at(this->position) == '\n') {
+                    return Token {
+                        .kind = TokenKind::None,
+                        .text = {},
+                        .begin = {},
+                        .end = {},
+                    };
+                }
+                this->indentation.pop_back();
+                return Token {
+                    .kind = TokenKind::Dedent,
+                    .text = {},
+                    .begin = begin + this->indentation.back(),
+                    .end = this->position,
+                };
+            }
         }
     }
     return Token {
