@@ -243,6 +243,70 @@ void test_indent_dedent() {
     assert(eof.end == 6);
 }
 
+void test_indent_dedent_width_empty_line() {
+    Lexer lexer("a\n    b\n        \n    c\nd");
+
+    Token word1 = lexer.next();
+    assert(word1.kind == TokenKind::Word);
+    assert(word1.text == "a");
+    assert(word1.begin == 0);
+    assert(word1.end == 1);
+
+    Token newline1 = lexer.next();
+    assert(newline1.kind == TokenKind::NewLine);
+    assert(newline1.begin == 1);
+    assert(newline1.end == 2);
+
+    Token indent = lexer.next();
+    assert(indent.kind == TokenKind::Indent);
+    assert(indent.begin == 2);
+    assert(indent.end == 6);
+
+    Token word2 = lexer.next();
+    assert(word2.kind == TokenKind::Word);
+    assert(word2.text == "b");
+    assert(word2.begin == 6);
+    assert(word2.end == 7);
+
+    Token newline2 = lexer.next();
+    assert(newline2.kind == TokenKind::NewLine);
+    assert(newline2.begin == 7);
+    assert(newline2.end == 8);
+
+    Token newline3 = lexer.next();
+    assert(newline3.kind == TokenKind::NewLine);
+    assert(newline3.begin == 16);
+    assert(newline3.end == 17);
+
+    Token word3 = lexer.next();
+    assert(word3.kind == TokenKind::Word);
+    assert(word3.text == "c");
+    assert(word3.begin == 21);
+    assert(word3.end == 22);
+
+    Token newline4 = lexer.next();
+    assert(newline4.kind == TokenKind::NewLine);
+    assert(newline4.begin == 22);
+    assert(newline4.end == 23);
+
+    Token dedent = lexer.next();
+    assert(dedent.kind == TokenKind::Dedent);
+    assert(dedent.begin == 23);
+    assert(dedent.end == 23);
+
+
+    Token word4 = lexer.next();
+    assert(word4.kind == TokenKind::Word);
+    assert(word4.text == "d");
+    assert(word4.begin == 23);
+    assert(word4.end == 24);
+
+    const Token eof = lexer.next();
+    assert(eof.kind == TokenKind::EndOfFile);
+    assert(eof.begin == 24);
+    assert(eof.end == 24);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -254,4 +318,5 @@ int main() {
     test_exit_line();
     test_newline();
     test_indent_dedent();
+    test_indent_dedent_width_empty_line();
 }

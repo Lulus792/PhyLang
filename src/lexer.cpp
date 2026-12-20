@@ -9,7 +9,30 @@ Token Lexer::checkForIndentation() {
             this->position++;
         }
         if (!this->outOfRange()) {
-            if (this->indentation.back() < spaces) {
+            if (this->source.at(this->position) == '\r') {
+                begin = this->position;
+                this->position++;
+                if (!this->outOfRange()) {
+                    if (this->source.at(this->position) == '\n') {
+                        this->position++;
+                        return Token {
+                            .kind = TokenKind::NewLine,
+                            .text = {},
+                            .begin = begin,
+                            .end = this->position,
+                        };
+                    }
+                }
+            } else if (this->source.at(this->position) == '\n') {
+                begin = this->position;
+                this->position++;
+                return Token {
+                    .kind = TokenKind::NewLine,
+                    .text = {},
+                    .begin = begin,
+                    .end = this->position,
+                };
+            } else if (this->indentation.back() < spaces) {
                 begin += this->indentation.back();
                 this->indentation.push_back(spaces);
                 return Token {
@@ -19,15 +42,6 @@ Token Lexer::checkForIndentation() {
                     .end = this->position,
                 };
             } else if (this->indentation.back() > spaces) {
-                jumpToNextLiteral(); 
-                if (!this->outOfRange() && this->source.at(this->position) == '\n') {
-                    return Token {
-                        .kind = TokenKind::None,
-                        .text = {},
-                        .begin = {},
-                        .end = {},
-                    };
-                }
                 this->indentation.pop_back();
                 return Token {
                     .kind = TokenKind::Dedent,
@@ -117,7 +131,7 @@ Token Lexer::next() {
             this->last = token;
             return token;
         case (TokenKind::CarriageReturn):
-            if (this->position < this->size) {
+            if (!this->outOfRange()) {
                 if (this->source.at(this->position) == '\n') {
                     this->position++;
                     token.kind = TokenKind::NewLine;
