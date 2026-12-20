@@ -1,63 +1,43 @@
 #include "lexer.hpp"
 
 Token Lexer::checkForIndentation() {
-    if (this->last.kind == TokenKind::NewLine && !this->outOfRange()) {
-        std::size_t spaces = 0;
-        std::size_t begin = this->position;
-        while (!this->outOfRange() && this->source.at(this->position) == ' ') {
-            spaces++;
-            this->position++;
-        }
-        if (!this->outOfRange()) {
-            if (this->source.at(this->position) == '\r') {
-                begin = this->position;
-                this->position++;
-                if (!this->outOfRange()) {
-                    if (this->source.at(this->position) == '\n') {
-                        this->position++;
-                        return Token {
-                            .kind = TokenKind::NewLine,
-                            .text = {},
-                            .begin = begin,
-                            .end = this->position,
-                        };
-                    }
-                }
-            } else if (this->source.at(this->position) == '\n') {
-                begin = this->position;
-                this->position++;
-                return Token {
-                    .kind = TokenKind::NewLine,
-                    .text = {},
-                    .begin = begin,
-                    .end = this->position,
-                };
-            } else if (this->indentation.back() < spaces) {
-                begin += this->indentation.back();
-                this->indentation.push_back(spaces);
-                return Token {
-                    .kind = TokenKind::Indent,
-                    .text = {},
-                    .begin = begin,
-                    .end = this->position,
-                };
-            } else if (this->indentation.back() > spaces) {
-                this->indentation.pop_back();
-                return Token {
-                    .kind = TokenKind::Dedent,
-                    .text = {},
-                    .begin = begin + this->indentation.back(),
-                    .end = this->position,
-                };
-            }
-        }
+    if (this->last.kind != TokenKind::NewLine || this->outOfRange()) {
+        return Token{};
     }
-    return Token {
-        .kind = TokenKind::None,
-        .text = {},
-        .begin = {},
-        .end = {},
-    };
+
+    std::size_t begin = this->position;
+    this->jumpToNextLiteral();
+    std::size_t spaces = this->position - begin;
+
+    if (this->outOfRange()) {
+        return Token{};
+    }
+
+    if (this->source.at(this->position) == '\r') {
+        return Token {};
+    } else if (this->source.at(this->position) == '\n') {
+        return Token{}; 
+    }
+
+    if (this->indentation.back() < spaces) {
+        begin += this->indentation.back();
+        this->indentation.push_back(spaces);
+        return Token {
+            .kind = TokenKind::Indent,
+            .text = {},
+            .begin = begin,
+            .end = this->position,
+        };
+    } else if (this->indentation.back() > spaces) {
+        this->indentation.pop_back();
+        return Token {
+            .kind = TokenKind::Dedent,
+            .text = {},
+            .begin = begin + this->indentation.back(),
+            .end = this->position,
+        };
+    }
+    return Token{};
 }
 
 void Lexer::jumpToNextLiteral() {

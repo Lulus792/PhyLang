@@ -20,10 +20,10 @@ enum class TokenKind {
 };
 
 struct Token {
-    TokenKind kind;
-    std::string text;
-    std::size_t begin;
-    std::size_t end;
+    TokenKind kind = TokenKind::None;
+    std::string text = {};
+    std::size_t begin = {};
+    std::size_t end = {};
 };
 
 class Lexer {
