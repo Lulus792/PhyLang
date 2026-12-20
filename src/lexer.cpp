@@ -1,7 +1,7 @@
 #include "lexer.hpp"
 
 Token Lexer::checkForIndentation() {
-    if (this->last.kind != TokenKind::NewLine || this->outOfRange()) {
+    if ((this->last.kind != TokenKind::NewLine || this->outOfRange()) && this->last.kind != TokenKind::Dedent) {
         return Token{};
     }
 
@@ -30,10 +30,20 @@ Token Lexer::checkForIndentation() {
         };
     } else if (this->indentation.back() > spaces) {
         this->indentation.pop_back();
+
+        if (this->indentation.back() > spaces) {
+            return Token {
+                .kind = TokenKind::Dedent,
+                .text = {},
+                .begin = this->position,
+                .end = this->position,
+            };
+        } 
+
         return Token {
             .kind = TokenKind::Dedent,
             .text = {},
-            .begin = begin + this->indentation.back(),
+            .begin = begin,// + this->indentation.back(),
             .end = this->position,
         };
     }

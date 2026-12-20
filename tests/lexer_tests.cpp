@@ -1,13 +1,27 @@
 #include "../src/lexer.hpp"
 
-#include <cassert>
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <source_location>
 
-void expectToken(Lexer *lexer, TokenKind kind, std::string text, std::size_t begin, std::size_t end) {
-    Token token = lexer->next();
-    assert(token.kind == kind);
-    assert(token.text == text);
-    assert(token.begin == begin);
-    assert(token.end == end);
+void expectToken(Lexer* lexer, TokenKind kind, std::string text,
+                 std::size_t begin, std::size_t end,
+                 std::source_location where = std::source_location::current()) {
+    const Token actual = lexer->next();
+    if (actual.kind == kind && actual.text == text &&
+        actual.begin == begin && actual.end == end) {
+        return;
+    }
+
+    std::cerr << where.file_name() << ':' << where.line() << '\n'
+              << "  Erwartet: kind=" << static_cast<int>(kind)
+              << " text=" << std::quoted(text)
+              << " [" << begin << ',' << end << ")\n"
+              << "  Bekommen: kind=" << static_cast<int>(actual.kind)
+              << " text=" << std::quoted(actual.text)
+              << " [" << actual.begin << ',' << actual.end << ")\n";
+    std::abort();
 }
 
 void test_plus_with_spaces() {
@@ -113,6 +127,22 @@ void test_indent_dedent_width_empty_line() {
     expectToken(&lexer, TokenKind::EndOfFile, {}, 24, 24);
 }
 
+void test_multiple_dedents_in_one() {
+    Lexer lexer("a\n    b\n        c\nd");
+    expectToken(&lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(&lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(&lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(&lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(&lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(&lexer, TokenKind::Indent, {}, 12, 16);
+    expectToken(&lexer, TokenKind::Word, "c", 16, 17);
+    expectToken(&lexer, TokenKind::NewLine, {}, 17, 18);
+    expectToken(&lexer, TokenKind::Dedent, {}, 18, 18);
+    expectToken(&lexer, TokenKind::Dedent, {}, 18, 18);
+    expectToken(&lexer, TokenKind::Word, "d", 18, 19);
+    expectToken(&lexer, TokenKind::EndOfFile, {}, 19, 19);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -125,4 +155,5 @@ int main() {
     test_newline();
     test_indent_dedent();
     test_indent_dedent_width_empty_line();
+    test_multiple_dedents_in_one();
 }
