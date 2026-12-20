@@ -5,10 +5,10 @@
 #include <iostream>
 #include <source_location>
 
-void expectToken(Lexer* lexer, TokenKind kind, std::string text,
+void expectToken(Lexer &lexer, TokenKind kind, std::string text,
                  std::size_t begin, std::size_t end,
                  std::source_location where = std::source_location::current()) {
-    const Token actual = lexer->next();
+    const Token actual = lexer.next();
     if (actual.kind == kind && actual.text == text &&
         actual.begin == begin && actual.end == end) {
         return;
@@ -27,120 +27,144 @@ void expectToken(Lexer* lexer, TokenKind kind, std::string text,
 void test_plus_with_spaces() {
     Lexer lexer("1 + 2");
 
-    expectToken(&lexer, TokenKind::IntegerLiteral, "1", 0, 1);
-    expectToken(&lexer, TokenKind::Plus, {}, 2, 3);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "2", 4, 5);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 5, 5);
+    expectToken(lexer, TokenKind::IntegerLiteral, "1", 0, 1);
+    expectToken(lexer, TokenKind::Plus, {}, 2, 3);
+    expectToken(lexer, TokenKind::IntegerLiteral, "2", 4, 5);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 5, 5);
 }
 
 void test_plus_plus() {
     Lexer lexer("++");
 
-    expectToken(&lexer, TokenKind::Plus, {}, 0, 1);
-    expectToken(&lexer, TokenKind::Plus, {}, 1, 2);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 2, 2);
+    expectToken(lexer, TokenKind::Plus, {}, 0, 1);
+    expectToken(lexer, TokenKind::Plus, {}, 1, 2);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 2, 2);
 }
 
 void test_empty_string() {
     Lexer lexer("");
 
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 0, 0);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 0, 0);
 }
 
 void test_one_space() {
     Lexer lexer(" ");
 
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 1, 1);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 1, 1);
 }
 
 void test_addition() {
     Lexer lexer("40+2");
 
-    expectToken(&lexer, TokenKind::IntegerLiteral, "40", 0, 2);
-    expectToken(&lexer, TokenKind::Plus, {}, 2, 3);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "2", 3, 4);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 4, 4);
+    expectToken(lexer, TokenKind::IntegerLiteral, "40", 0, 2);
+    expectToken(lexer, TokenKind::Plus, {}, 2, 3);
+    expectToken(lexer, TokenKind::IntegerLiteral, "2", 3, 4);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 4, 4);
 }
 
 void test_exit() {
     Lexer lexer("exit");
 
-    expectToken(&lexer, TokenKind::Exit, "exit", 0, 4);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 4, 4);
+    expectToken(lexer, TokenKind::Exit, "exit", 0, 4);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 4, 4);
 }
 
 void test_exit_wrong() {
     Lexer lexer("exitx");
 
-    expectToken(&lexer, TokenKind::Word, "exitx", 0, 5);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 5, 5);
+    expectToken(lexer, TokenKind::Word, "exitx", 0, 5);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 5, 5);
 }
 
 void test_exit_line() {
     Lexer lexer("exit 40+2\n");
 
-    expectToken(&lexer, TokenKind::Exit, "exit", 0, 4);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "40", 5, 7);
-    expectToken(&lexer, TokenKind::Plus, {}, 7, 8);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "2", 8, 9);
-    expectToken(&lexer, TokenKind::NewLine, {}, 9, 10);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 10, 10);
+    expectToken(lexer, TokenKind::Exit, "exit", 0, 4);
+    expectToken(lexer, TokenKind::IntegerLiteral, "40", 5, 7);
+    expectToken(lexer, TokenKind::Plus, {}, 7, 8);
+    expectToken(lexer, TokenKind::IntegerLiteral, "2", 8, 9);
+    expectToken(lexer, TokenKind::NewLine, {}, 9, 10);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 10, 10);
 }
 
 void test_newline() {
     Lexer lexer("exit\t42\r\nexit 7");
-    expectToken(&lexer, TokenKind::Exit, "exit", 0, 4);
-    expectToken(&lexer, TokenKind::Tabulator, {}, 4, 5);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "42", 5, 7);
-    expectToken(&lexer, TokenKind::NewLine, {}, 7, 9);
-    expectToken(&lexer, TokenKind::Exit, "exit", 9, 13);
-    expectToken(&lexer, TokenKind::IntegerLiteral, "7", 14, 15);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 15, 15);
+    expectToken(lexer, TokenKind::Exit, "exit", 0, 4);
+    expectToken(lexer, TokenKind::Tabulator, {}, 4, 5);
+    expectToken(lexer, TokenKind::IntegerLiteral, "42", 5, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 9);
+    expectToken(lexer, TokenKind::Exit, "exit", 9, 13);
+    expectToken(lexer, TokenKind::IntegerLiteral, "7", 14, 15);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 15, 15);
 }
 
 void test_indent_dedent() {
     Lexer lexer("a\n b\nc");
 
-    expectToken(&lexer, TokenKind::Word, "a", 0, 1);
-    expectToken(&lexer, TokenKind::NewLine, {}, 1, 2);
-    expectToken(&lexer, TokenKind::Indent, {}, 2, 3);
-    expectToken(&lexer, TokenKind::Word, "b", 3, 4);
-    expectToken(&lexer, TokenKind::NewLine, {}, 4, 5);
-    expectToken(&lexer, TokenKind::Dedent, {}, 5, 5);
-    expectToken(&lexer, TokenKind::Word, "c", 5, 6);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 6, 6);
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 3);
+    expectToken(lexer, TokenKind::Word, "b", 3, 4);
+    expectToken(lexer, TokenKind::NewLine, {}, 4, 5);
+    expectToken(lexer, TokenKind::Dedent, {}, 5, 5);
+    expectToken(lexer, TokenKind::Word, "c", 5, 6);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 6, 6);
 }
 
 void test_indent_dedent_width_empty_line() {
     Lexer lexer("a\n    b\n        \n    c\nd");
 
-    expectToken(&lexer, TokenKind::Word, "a", 0, 1);
-    expectToken(&lexer, TokenKind::NewLine, {}, 1, 2);
-    expectToken(&lexer, TokenKind::Indent, {}, 2, 6);
-    expectToken(&lexer, TokenKind::Word, "b", 6, 7);
-    expectToken(&lexer, TokenKind::NewLine, {}, 7, 8);
-    expectToken(&lexer, TokenKind::NewLine, {}, 16, 17);
-    expectToken(&lexer, TokenKind::Word, "c", 21, 22);
-    expectToken(&lexer, TokenKind::NewLine, {}, 22, 23);
-    expectToken(&lexer, TokenKind::Dedent, {}, 23, 23);
-    expectToken(&lexer, TokenKind::Word, "d", 23, 24);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 24, 24);
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::NewLine, {}, 16, 17);
+    expectToken(lexer, TokenKind::Word, "c", 21, 22);
+    expectToken(lexer, TokenKind::NewLine, {}, 22, 23);
+    expectToken(lexer, TokenKind::Dedent, {}, 23, 23);
+    expectToken(lexer, TokenKind::Word, "d", 23, 24);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 24, 24);
 }
 
 void test_multiple_dedents_in_one() {
     Lexer lexer("a\n    b\n        c\nd");
-    expectToken(&lexer, TokenKind::Word, "a", 0, 1);
-    expectToken(&lexer, TokenKind::NewLine, {}, 1, 2);
-    expectToken(&lexer, TokenKind::Indent, {}, 2, 6);
-    expectToken(&lexer, TokenKind::Word, "b", 6, 7);
-    expectToken(&lexer, TokenKind::NewLine, {}, 7, 8);
-    expectToken(&lexer, TokenKind::Indent, {}, 12, 16);
-    expectToken(&lexer, TokenKind::Word, "c", 16, 17);
-    expectToken(&lexer, TokenKind::NewLine, {}, 17, 18);
-    expectToken(&lexer, TokenKind::Dedent, {}, 18, 18);
-    expectToken(&lexer, TokenKind::Dedent, {}, 18, 18);
-    expectToken(&lexer, TokenKind::Word, "d", 18, 19);
-    expectToken(&lexer, TokenKind::EndOfFile, {}, 19, 19);
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Indent, {}, 12, 16);
+    expectToken(lexer, TokenKind::Word, "c", 16, 17);
+    expectToken(lexer, TokenKind::NewLine, {}, 17, 18);
+    expectToken(lexer, TokenKind::Dedent, {}, 18, 18);
+    expectToken(lexer, TokenKind::Dedent, {}, 18, 18);
+    expectToken(lexer, TokenKind::Word, "d", 18, 19);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 19, 19);
+}
+
+void test_correct_amount_of_dedent() {
+    Lexer lexer("a\n  b\n     c\n         d\n  e\n  f\ng");
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 4);
+    expectToken(lexer, TokenKind::Word, "b", 4, 5);
+    expectToken(lexer, TokenKind::NewLine, {}, 5, 6);
+    expectToken(lexer, TokenKind::Indent, {}, 8, 11);
+    expectToken(lexer, TokenKind::Word, "c", 11, 12);
+    expectToken(lexer, TokenKind::NewLine, {}, 12, 13);
+    expectToken(lexer, TokenKind::Indent, {}, 18, 22);
+    expectToken(lexer, TokenKind::Word, "d", 22, 23);
+    expectToken(lexer, TokenKind::NewLine, {}, 23, 24);
+    expectToken(lexer, TokenKind::Dedent, {}, 26, 26);
+    expectToken(lexer, TokenKind::Dedent, {}, 26, 26);
+    expectToken(lexer, TokenKind::Word, "e", 26, 27);
+    expectToken(lexer, TokenKind::NewLine, {}, 27, 28);
+    expectToken(lexer, TokenKind::Word, "f", 30, 31);
+    expectToken(lexer, TokenKind::NewLine, {}, 31, 32);
+    expectToken(lexer, TokenKind::Dedent, {}, 32, 32);
+    expectToken(lexer, TokenKind::Word, "g", 32, 33);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 33, 33);
 }
 
 int main() {
@@ -156,4 +180,5 @@ int main() {
     test_indent_dedent();
     test_indent_dedent_width_empty_line();
     test_multiple_dedents_in_one();
+    test_correct_amount_of_dedent();
 }

@@ -1,12 +1,13 @@
 #include "lexer.hpp"
+#include <algorithm>
 
 Token Lexer::checkForIndentation() {
-    if ((this->last.kind != TokenKind::NewLine || this->outOfRange()) && this->last.kind != TokenKind::Dedent) {
+    if ((this->last.kind != TokenKind::NewLine || this->outOfRange()) && !this->dedent.dedent) {
         return Token{};
     }
 
     std::size_t begin = this->position;
-    this->jumpToNextLiteral();
+    this->skipSpaces();
     std::size_t spaces = this->position - begin;
 
     if (this->outOfRange()) {
@@ -29,28 +30,33 @@ Token Lexer::checkForIndentation() {
             .end = this->position,
         };
     } else if (this->indentation.back() > spaces) {
-        this->indentation.pop_back();
-
-        if (this->indentation.back() > spaces) {
+        if (std::ranges::find(indentation, spaces) == indentation.end()) {
             return Token {
-                .kind = TokenKind::Dedent,
-                .text = {},
-                .begin = this->position,
+                .kind = TokenKind::InvalidIndentation,
+                .begin = begin,
                 .end = this->position,
             };
-        } 
+        }
+        this->indentation.pop_back();
+
+        if (!this->dedent.dedent && this->indentation.back() != spaces) {
+            this->dedent.dedent = true;
+            this->dedent.spaces = spaces;
+        } else if (this->dedent.dedent && this->indentation.back() == this->dedent.spaces) {
+            this->dedent.dedent = false;
+        }
 
         return Token {
             .kind = TokenKind::Dedent,
             .text = {},
-            .begin = begin,// + this->indentation.back(),
+            .begin = this->position,
             .end = this->position,
         };
     }
     return Token{};
 }
 
-void Lexer::jumpToNextLiteral() {
+void Lexer::skipSpaces() {
     while (!this->outOfRange() && this->source.at(this->position) == ' ') {
         this->position++;
     }
@@ -94,7 +100,7 @@ Token Lexer::next() {
         this->last = token;
         return token;
     }
-    jumpToNextLiteral();
+    skipSpaces();
     if (this->position >= this->size) {
         return Token{ 
             .kind = TokenKind::EndOfFile,
