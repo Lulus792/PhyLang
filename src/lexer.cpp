@@ -1,8 +1,30 @@
 #include "lexer.hpp"
 #include <algorithm>
 
+Token Lexer::dedent(std::size_t begin, std::size_t spaces) {
+    auto target = std::ranges::find(indentation, spaces);
+        if (target == indentation.end()) {
+            return Token {
+                .kind = TokenKind::InvalidIndentation,
+                .begin = begin,
+                .end = this->position,
+            };
+        }
+        this->indentation.pop_back();
+        if (this->indentation.back() > spaces) {
+            this->pendingDedents = (this->indentation.end() - 1) - target;
+        }
+
+    return Token {
+        .kind = TokenKind::Dedent,
+        .text = {},
+        .begin = this->position,
+        .end = this->position,
+    };
+}
+
 Token Lexer::checkForIndentation() {
-    if ((this->last.kind != TokenKind::NewLine || this->outOfRange()) && !this->dedent.dedent) {
+    if ((this->last != TokenKind::NewLine || this->outOfRange())) {
         return Token{};
     }
 
@@ -30,28 +52,7 @@ Token Lexer::checkForIndentation() {
             .end = this->position,
         };
     } else if (this->indentation.back() > spaces) {
-        if (std::ranges::find(indentation, spaces) == indentation.end()) {
-            return Token {
-                .kind = TokenKind::InvalidIndentation,
-                .begin = begin,
-                .end = this->position,
-            };
-        }
-        this->indentation.pop_back();
-
-        if (!this->dedent.dedent && this->indentation.back() != spaces) {
-            this->dedent.dedent = true;
-            this->dedent.spaces = spaces;
-        } else if (this->dedent.dedent && this->indentation.back() == this->dedent.spaces) {
-            this->dedent.dedent = false;
-        }
-
-        return Token {
-            .kind = TokenKind::Dedent,
-            .text = {},
-            .begin = this->position,
-            .end = this->position,
-        };
+        return this->dedent(begin, spaces);
     }
     return Token{};
 }
@@ -95,13 +96,25 @@ void Lexer::consumeWhileSameKind(Token *token) {
 }
 
 Token Lexer::next() {
+    if (this->pendingDedents > 0) {
+        this->pendingDedents--;
+        this->indentation.pop_back();
+        return Token {
+            .kind = TokenKind::Dedent,
+            .begin = this->position,
+            .end = this->position,
+        };
+    }
     Token token = checkForIndentation();
     if (token.kind != TokenKind::None) {
-        this->last = token;
+        this->last = token.kind;
         return token;
     }
     skipSpaces();
     if (this->position >= this->size) {
+        if (this->indentation.back() != 0) {
+            return this->dedent(this->position, 0);
+        }
         return Token{ 
             .kind = TokenKind::EndOfFile,
             .text = {},
@@ -124,7 +137,7 @@ Token Lexer::next() {
     switch (token.kind) {
         case (TokenKind::LineFeed):
             token.kind = TokenKind::NewLine;
-            this->last = token;
+            this->last = token.kind;
             return token;
         case (TokenKind::CarriageReturn):
             if (!this->outOfRange()) {
@@ -134,11 +147,11 @@ Token Lexer::next() {
                     token.end = this->position;
                 }
             }
-            this->last = token;
+            this->last = token.kind;
             return token;
         case (TokenKind::Tabulator):
         case (TokenKind::Plus):
-            this->last = token;
+            this->last = token.kind;
             return token;
         case (TokenKind::IntegerLiteral):
             token.text += c;
@@ -158,6 +171,6 @@ Token Lexer::next() {
         default:
             break;
     }
-    this->last = token;
+    this->last = token.kind;
     return token;
 }

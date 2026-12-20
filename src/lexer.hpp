@@ -33,23 +33,14 @@ private:
     std::string source;
     std::size_t size;
     std::vector<std::size_t> indentation = { 0 };
-    Token last = {
-        .kind = TokenKind::NewLine,
-        .text = {},
-        .begin = {},
-        .end = {},
-    };
-
-    struct Dedent {
-        std::size_t spaces = 0;
-        bool dedent = false;
-    };
-    Dedent dedent;
+    TokenKind last = TokenKind::NewLine;
+    std::size_t pendingDedents = 0;
 
 private:
     inline bool outOfRange() {
         return this->position >= this->size;
     }
+    Token dedent(std::size_t begin, std::size_t spaces);
     Token checkForIndentation();
     void skipSpaces();
     void consumeWhileSameKind(Token *token);

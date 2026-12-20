@@ -129,6 +129,7 @@ void test_indent_dedent_width_empty_line() {
 
 void test_multiple_dedents_in_one() {
     Lexer lexer("a\n    b\n        c\nd");
+
     expectToken(lexer, TokenKind::Word, "a", 0, 1);
     expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
     expectToken(lexer, TokenKind::Indent, {}, 2, 6);
@@ -145,6 +146,7 @@ void test_multiple_dedents_in_one() {
 
 void test_correct_amount_of_dedent() {
     Lexer lexer("a\n  b\n     c\n         d\n  e\n  f\ng");
+
     expectToken(lexer, TokenKind::Word, "a", 0, 1);
     expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
     expectToken(lexer, TokenKind::Indent, {}, 2, 4);
@@ -167,6 +169,28 @@ void test_correct_amount_of_dedent() {
     expectToken(lexer, TokenKind::EndOfFile, {}, 33, 33);
 }
 
+void test_dedent_before_eof() {
+    Lexer lexer("a\n    b");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::Dedent, {}, 7, 7);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 7, 7);
+}
+
+void test_incorrect_dedent() {
+    Lexer lexer("a\n    b\n  c");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::InvalidIndentation, {}, 8, 10);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -181,4 +205,6 @@ int main() {
     test_indent_dedent_width_empty_line();
     test_multiple_dedents_in_one();
     test_correct_amount_of_dedent();
+    test_dedent_before_eof();
+    test_incorrect_dedent();
 }
