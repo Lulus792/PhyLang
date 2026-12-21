@@ -197,7 +197,7 @@ void test_invalid_character() {
     expectToken(lexer, TokenKind::InvalidCharacter, "~", 0, 1);
 }
 
-void test_tab_as_indent() {
+void test_blank_line_width_tab() {
     Lexer lexer("a\n    b\n\t\n    c\nd");
 
     expectToken(lexer, TokenKind::Word, "a", 0, 1);
@@ -212,6 +212,21 @@ void test_tab_as_indent() {
     expectToken(lexer, TokenKind::Dedent, {}, 16, 16);
     expectToken(lexer, TokenKind::Word, "d", 16, 17);
     expectToken(lexer, TokenKind::EndOfFile, {}, 17, 17);
+}
+
+void test_tab_as_indent() {
+    Lexer lexer("a\n    b\n\tc\n");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Tabulator, {}, 8, 9);
+    expectToken(lexer, TokenKind::Word, "c", 9, 10);
+    expectToken(lexer, TokenKind::NewLine, {}, 10, 11);
+    expectToken(lexer, TokenKind::Dedent, {}, 11, 11);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 11, 11);
 }
 
 int main() {
@@ -231,4 +246,6 @@ int main() {
     test_dedent_before_eof();
     test_invalid_dedent();
     test_invalid_character();
+    test_blank_line_width_tab();
+    test_tab_as_indent();
 }

@@ -1,6 +1,21 @@
 #include "lexer.hpp"
 #include <algorithm>
 
+bool isLineEmpty(std::string &source, std::size_t position, std::size_t &size) {
+    while (position < size) {
+        char c = source.at(position);
+        if (c == '\n' || c == '\r') {
+            return true;
+        } else if (c == ' ' || c == '\t') {
+            position++;
+            continue;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
 Token Lexer::emitDedent() {
     this->indentation.pop_back();
     if (this->pendingDedents > 0) {
@@ -15,6 +30,22 @@ Token Lexer::emitDedent() {
     };
 }
 
+Token Lexer::makeInvalidIndentation(std::size_t begin) {
+    return Token {
+        .kind = TokenKind::InvalidIndentation,
+        .begin = begin,
+        .end = this->position,
+    };
+}
+
+std::optional<std::size_t> Lexer::findIndentationLevel(std::size_t spaces) {
+    auto target = std::ranges::find(this->indentation, spaces);
+    if (target == this->indentation.end()) {
+        return std::nullopt; 
+    }
+    return target - this->indentation.begin();
+}
+
 Token Lexer::checkForIndentation() {
     if ((this->last != TokenKind::NewLine || this->outOfRange())) {
         return Token{};
@@ -22,16 +53,28 @@ Token Lexer::checkForIndentation() {
 
     std::size_t begin = this->position;
     this->skipSpaces();
-    std::size_t spaces = this->position - begin;
+    std::size_t spaces = this->position - begin + this->tabCounter * TAB;
 
     if (this->outOfRange()) {
         return Token{};
     }
 
     if (this->source.at(this->position) == '\r' || 
-        this->source.at(this->position) == '\n' ||
-        this->source.at(this->position) == '\t') {
+        this->source.at(this->position) == '\n') {
         return Token {};
+    } else if (this->source.at(this->position) == '\t') {
+        if (isLineEmpty(this->source, this->position, this->size)) {
+            return Token{};
+        }
+        spaces += TAB;
+        if (spaces <= this->indentation.back()) {
+            const auto level = findIndentationLevel(spaces);
+            if (!level) {
+                return makeInvalidIndentation(begin);
+            }
+        }
+        this->tabCounter++;
+        return Token{};
     }
 
     if (this->indentation.back() < spaces) {
@@ -44,15 +87,11 @@ Token Lexer::checkForIndentation() {
             .end = this->position,
         };
     } else if (this->indentation.back() > spaces) {
-        auto target = std::ranges::find(indentation, spaces);
-        if (target == indentation.end()) {
-            return Token {
-                .kind = TokenKind::InvalidIndentation,
-                .begin = begin,
-                .end = this->position,
-            };
+        const auto level = findIndentationLevel(spaces);
+        if (!level) {
+            return makeInvalidIndentation(begin);
         }
-        this->pendingDedents = (this->indentation.end() - 1) - target;
+        this->pendingDedents = (this->indentation.size() - 1) - *level;
 
         return this->emitDedent();
     }
@@ -133,22 +172,18 @@ Token Lexer::next() {
     switch (token.kind) {
         case (TokenKind::LineFeed):
             token.kind = TokenKind::NewLine;
-            this->last = token.kind;
-            return token;
+            this->tabCounter = 0;
+            break;
         case (TokenKind::CarriageReturn):
             if (!this->outOfRange()) {
                 if (this->source.at(this->position) == '\n') {
                     this->position++;
                     token.kind = TokenKind::NewLine;
                     token.end = this->position;
+                    this->tabCounter = 0;
                 }
             }
-            this->last = token.kind;
-            return token;
-        case (TokenKind::Tabulator):
-        case (TokenKind::Plus):
-            this->last = token.kind;
-            return token;
+            break;
         case (TokenKind::IntegerLiteral):
             token.text += c;
             consumeWhileSameKind(&token);

@@ -17,15 +17,15 @@ int count_down(int n):
     return n
 
 if (count_down(3) == 3):
-    exit 0
-exit 1
+    return 0
+return 1
 ```
 
-In this sketch, `return n` is still inside the function but outside the loop. `exit 1` is outside the `if` block.
+In this sketch, `return n` is still inside the function but outside the loop. `return 1` is outside the `if` block.
 
 ## Current status
 The lexer emits one token at a time and records each token's byte range in the source.
-It recognizes integer's, words, the `exit` keyword, `+`, and both LF and CRLF line endings. There is no parser or assembly output yet.
+It recognizes integer's, words, the `return` keyword, `+`, and both LF and CRLF line endings. There is no parser or assembly output yet.
 
 ## Run the lexer tests
 
