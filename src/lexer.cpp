@@ -28,10 +28,10 @@ Token Lexer::checkForIndentation() {
         return Token{};
     }
 
-    if (this->source.at(this->position) == '\r') {
+    if (this->source.at(this->position) == '\r' || 
+        this->source.at(this->position) == '\n' ||
+        this->source.at(this->position) == '\t') {
         return Token {};
-    } else if (this->source.at(this->position) == '\n') {
-        return Token{}; 
     }
 
     if (this->indentation.back() < spaces) {

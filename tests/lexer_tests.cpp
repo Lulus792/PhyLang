@@ -62,21 +62,21 @@ void test_addition() {
     expectToken(lexer, TokenKind::EndOfFile, {}, 4, 4);
 }
 
-void test_exit() {
+void test_return() {
     Lexer lexer("return");
 
     expectToken(lexer, TokenKind::Return, "return", 0, 6);
     expectToken(lexer, TokenKind::EndOfFile, {}, 6, 6);
 }
 
-void test_exit_wrong() {
+void test_return_wrong() {
     Lexer lexer("returnx");
 
     expectToken(lexer, TokenKind::Word, "returnx", 0, 7);
     expectToken(lexer, TokenKind::EndOfFile, {}, 7, 7);
 }
 
-void test_exit_line() {
+void test_return_line() {
     Lexer lexer("return 40+2\n");
 
     expectToken(lexer, TokenKind::Return, "return", 0, 6);
@@ -197,15 +197,32 @@ void test_invalid_character() {
     expectToken(lexer, TokenKind::InvalidCharacter, "~", 0, 1);
 }
 
+void test_tab_as_indent() {
+    Lexer lexer("a\n    b\n\t\n    c\nd");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Tabulator, {}, 8, 9);
+    expectToken(lexer, TokenKind::NewLine, {}, 9, 10);
+    expectToken(lexer, TokenKind::Word, "c", 14, 15);
+    expectToken(lexer, TokenKind::NewLine, {}, 15, 16);
+    expectToken(lexer, TokenKind::Dedent, {}, 16, 16);
+    expectToken(lexer, TokenKind::Word, "d", 16, 17);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 17, 17);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
     test_empty_string();
     test_one_space();
     test_addition();
-    test_exit();
-    test_exit_wrong();
-    test_exit_line();
+    test_return();
+    test_return_wrong();
+    test_return_line();
     test_newline();
     test_indent_dedent();
     test_indent_dedent_width_empty_line();
