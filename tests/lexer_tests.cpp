@@ -205,7 +205,6 @@ void test_blank_line_width_tab() {
     expectToken(lexer, TokenKind::Indent, {}, 2, 6);
     expectToken(lexer, TokenKind::Word, "b", 6, 7);
     expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
-    expectToken(lexer, TokenKind::Tabulator, {}, 8, 9);
     expectToken(lexer, TokenKind::NewLine, {}, 9, 10);
     expectToken(lexer, TokenKind::Word, "c", 14, 15);
     expectToken(lexer, TokenKind::NewLine, {}, 15, 16);
@@ -222,11 +221,57 @@ void test_tab_as_indent() {
     expectToken(lexer, TokenKind::Indent, {}, 2, 6);
     expectToken(lexer, TokenKind::Word, "b", 6, 7);
     expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
-    expectToken(lexer, TokenKind::Tabulator, {}, 8, 9);
     expectToken(lexer, TokenKind::Word, "c", 9, 10);
     expectToken(lexer, TokenKind::NewLine, {}, 10, 11);
     expectToken(lexer, TokenKind::Dedent, {}, 11, 11);
     expectToken(lexer, TokenKind::EndOfFile, {}, 11, 11);
+}
+
+void test_tab_as_indent_then_dedent() {
+    Lexer lexer("a\n\tb\nc");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 3);
+    expectToken(lexer, TokenKind::Word, "b", 3, 4);
+    expectToken(lexer, TokenKind::NewLine, {}, 4, 5);
+    expectToken(lexer, TokenKind::Dedent, {}, 5, 5);
+    expectToken(lexer, TokenKind::Word, "c", 5, 6);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 6, 6);
+}
+
+void test_tab_causes_dedent() {
+    Lexer lexer("a\n    b\n        c\n\td\n    e\nf");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Indent, {}, 12, 16);
+    expectToken(lexer, TokenKind::Word, "c", 16, 17);
+    expectToken(lexer, TokenKind::NewLine, {}, 17, 18);
+    expectToken(lexer, TokenKind::Dedent, {}, 19, 19);
+    expectToken(lexer, TokenKind::Word, "d", 19, 20);
+    expectToken(lexer, TokenKind::NewLine, {}, 20, 21);
+    expectToken(lexer, TokenKind::Word, "e", 25, 26);
+    expectToken(lexer, TokenKind::NewLine, {}, 26, 27);
+    expectToken(lexer, TokenKind::Dedent, {}, 27, 27);
+    expectToken(lexer, TokenKind::Word, "f", 27, 28);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 28, 28);
+}
+
+void test_two_tabs_match_eight_spaces() {
+    Lexer lexer("a\n        b\n\t\tc");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 10);
+    expectToken(lexer, TokenKind::Word, "b", 10, 11);
+    expectToken(lexer, TokenKind::NewLine, {}, 11, 12);
+    expectToken(lexer, TokenKind::Word, "c", 14, 15);
+    expectToken(lexer, TokenKind::Dedent, {}, 15, 15);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 15, 15);
 }
 
 int main() {
@@ -248,4 +293,7 @@ int main() {
     test_invalid_character();
     test_blank_line_width_tab();
     test_tab_as_indent();
+    test_tab_as_indent_then_dedent();
+    test_tab_causes_dedent();
+    test_two_tabs_match_eight_spaces();
 }

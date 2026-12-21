@@ -5,7 +5,7 @@ PhyLang is a compiled language in development. Its compiler is written in c++20 
 ## Language design
 
 PhyLang uses Python-style indentation to define blocks for functions, loops, and conditionals.
-An increase in indentations starts a block; a decrease ends one or more blocks and must return to a previous indentation level.
+An increase in indentations starts a block; a decrease ends one or more blocks and must return to a previous indentation level. At the start of a line, each tab counts as four spaces for indentation.
 Blank lines do not change the block structure. Examples use four spaces per level as a style convention.
 
 This is a sketch of the proposed syntax, not a program the compiler can run yet:

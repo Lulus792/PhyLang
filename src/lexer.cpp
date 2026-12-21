@@ -1,6 +1,8 @@
 #include "lexer.hpp"
 #include <algorithm>
 
+constexpr std::size_t tabWidth = 4;
+
 bool isLineEmpty(std::string &source, std::size_t position, std::size_t &size) {
     while (position < size) {
         char c = source.at(position);
@@ -52,8 +54,7 @@ Token Lexer::checkForIndentation() {
     }
 
     std::size_t begin = this->position;
-    this->skipSpaces();
-    std::size_t spaces = this->position - begin + this->tabCounter * TAB;
+    std::size_t spaces = this->getIndentation();;
 
     if (this->outOfRange()) {
         return Token{};
@@ -62,19 +63,6 @@ Token Lexer::checkForIndentation() {
     if (this->source.at(this->position) == '\r' || 
         this->source.at(this->position) == '\n') {
         return Token {};
-    } else if (this->source.at(this->position) == '\t') {
-        if (isLineEmpty(this->source, this->position, this->size)) {
-            return Token{};
-        }
-        spaces += TAB;
-        if (spaces <= this->indentation.back()) {
-            const auto level = findIndentationLevel(spaces);
-            if (!level) {
-                return makeInvalidIndentation(begin);
-            }
-        }
-        this->tabCounter++;
-        return Token{};
     }
 
     if (this->indentation.back() < spaces) {
@@ -102,6 +90,21 @@ void Lexer::skipSpaces() {
     while (!this->outOfRange() && this->source.at(this->position) == ' ') {
         this->position++;
     }
+}
+
+std::size_t Lexer::getIndentation() {
+    std::size_t spaces = 0;
+    while (!this->outOfRange()) {
+        if (this->source.at(this->position) == ' ') {
+            spaces++;
+        } else if (this->source.at(this->position) == '\t') {
+            spaces += tabWidth; 
+        } else {
+            return spaces;
+        }
+        this->position++;
+    }
+    return spaces;
 }
 
 TokenKind getTokenKind(char c) {
@@ -172,7 +175,6 @@ Token Lexer::next() {
     switch (token.kind) {
         case (TokenKind::LineFeed):
             token.kind = TokenKind::NewLine;
-            this->tabCounter = 0;
             break;
         case (TokenKind::CarriageReturn):
             if (!this->outOfRange()) {
@@ -180,7 +182,6 @@ Token Lexer::next() {
                     this->position++;
                     token.kind = TokenKind::NewLine;
                     token.end = this->position;
-                    this->tabCounter = 0;
                 }
             }
             break;
