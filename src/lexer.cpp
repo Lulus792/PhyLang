@@ -1,19 +1,11 @@
 #include "lexer.hpp"
 #include <algorithm>
 
-Token Lexer::dedent(std::size_t begin, std::size_t spaces) {
-    auto target = std::ranges::find(indentation, spaces);
-        if (target == indentation.end()) {
-            return Token {
-                .kind = TokenKind::InvalidIndentation,
-                .begin = begin,
-                .end = this->position,
-            };
-        }
-        this->indentation.pop_back();
-        if (this->indentation.back() > spaces) {
-            this->pendingDedents = (this->indentation.end() - 1) - target;
-        }
+Token Lexer::emitDedent() {
+    this->indentation.pop_back();
+    if (this->pendingDedents > 0) {
+        this->pendingDedents--;
+    }
 
     return Token {
         .kind = TokenKind::Dedent,
@@ -52,7 +44,17 @@ Token Lexer::checkForIndentation() {
             .end = this->position,
         };
     } else if (this->indentation.back() > spaces) {
-        return this->dedent(begin, spaces);
+        auto target = std::ranges::find(indentation, spaces);
+        if (target == indentation.end()) {
+            return Token {
+                .kind = TokenKind::InvalidIndentation,
+                .begin = begin,
+                .end = this->position,
+            };
+        }
+        this->pendingDedents = (this->indentation.end() - 1) - target;
+
+        return this->emitDedent();
     }
     return Token{};
 }
@@ -79,7 +81,7 @@ TokenKind getTokenKind(char c) {
             } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
                 return TokenKind::Word;
             } else {
-                return TokenKind::None;
+                return TokenKind::InvalidCharacter;
             }
     }
 }
@@ -97,13 +99,7 @@ void Lexer::consumeWhileSameKind(Token *token) {
 
 Token Lexer::next() {
     if (this->pendingDedents > 0) {
-        this->pendingDedents--;
-        this->indentation.pop_back();
-        return Token {
-            .kind = TokenKind::Dedent,
-            .begin = this->position,
-            .end = this->position,
-        };
+        return this->emitDedent(); 
     }
     Token token = checkForIndentation();
     if (token.kind != TokenKind::None) {
@@ -113,7 +109,7 @@ Token Lexer::next() {
     skipSpaces();
     if (this->position >= this->size) {
         if (this->indentation.back() != 0) {
-            return this->dedent(this->position, 0);
+            return this->emitDedent();
         }
         return Token{ 
             .kind = TokenKind::EndOfFile,
@@ -161,12 +157,15 @@ Token Lexer::next() {
         case (TokenKind::Word):
             token.text += c;
             consumeWhileSameKind(&token);
-            if (token.text == "exit") {
-                token.kind = TokenKind::Exit;
+            if (token.text == "return") {
+                token.kind = TokenKind::Return;
             } else {
                 token.kind = TokenKind::Word;
             }
             token.end = this->position;
+            break;
+        case (TokenKind::InvalidCharacter):
+            token.text += c;
             break;
         default:
             break;

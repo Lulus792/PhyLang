@@ -6,7 +6,7 @@
 
 enum class TokenKind {
     None,
-    Exit,
+    Return,
     IntegerLiteral,
     Plus,
     EndOfFile,
@@ -18,6 +18,7 @@ enum class TokenKind {
     Indent,
     Dedent,
     InvalidIndentation,
+    InvalidCharacter,
 };
 
 struct Token {
@@ -40,7 +41,7 @@ private:
     inline bool outOfRange() {
         return this->position >= this->size;
     }
-    Token dedent(std::size_t begin, std::size_t spaces);
+    Token emitDedent();
     Token checkForIndentation();
     void skipSpaces();
     void consumeWhileSameKind(Token *token);
