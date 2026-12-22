@@ -274,6 +274,21 @@ void test_two_tabs_match_eight_spaces() {
     expectToken(lexer, TokenKind::EndOfFile, {}, 15, 15);
 }
 
+void test_nested_tab_indentation() {
+    Lexer lexer("a\n    b\n\t\tc");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Indent, {}, 9, 10);
+    expectToken(lexer, TokenKind::Word, "c", 10, 11);
+    expectToken(lexer, TokenKind::Dedent, {}, 11, 11);
+    expectToken(lexer, TokenKind::Dedent, {}, 11, 11);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 11, 11);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -296,4 +311,5 @@ int main() {
     test_tab_as_indent_then_dedent();
     test_tab_causes_dedent();
     test_two_tabs_match_eight_spaces();
+    test_nested_tab_indentation();
 }

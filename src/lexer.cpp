@@ -3,21 +3,6 @@
 
 constexpr std::size_t tabWidth = 4;
 
-bool isLineEmpty(std::string &source, std::size_t position, std::size_t &size) {
-    while (position < size) {
-        char c = source.at(position);
-        if (c == '\n' || c == '\r') {
-            return true;
-        } else if (c == ' ' || c == '\t') {
-            position++;
-            continue;
-        } else {
-            return false;
-        }
-    }
-    return true;
-}
-
 Token Lexer::emitDedent() {
     this->indentation.pop_back();
     if (this->pendingDedents > 0) {
@@ -54,7 +39,8 @@ Token Lexer::checkForIndentation() {
     }
 
     std::size_t begin = this->position;
-    std::size_t spaces = this->getIndentation();;
+    std::size_t invalidbegin = begin;
+    std::size_t spaces = this->scanIndentation(begin);
 
     if (this->outOfRange()) {
         return Token{};
@@ -66,7 +52,6 @@ Token Lexer::checkForIndentation() {
     }
 
     if (this->indentation.back() < spaces) {
-        begin += this->indentation.back();
         this->indentation.push_back(spaces);
         return Token {
             .kind = TokenKind::Indent,
@@ -77,7 +62,7 @@ Token Lexer::checkForIndentation() {
     } else if (this->indentation.back() > spaces) {
         const auto level = findIndentationLevel(spaces);
         if (!level) {
-            return makeInvalidIndentation(begin);
+            return makeInvalidIndentation(invalidbegin);
         }
         this->pendingDedents = (this->indentation.size() - 1) - *level;
 
@@ -92,7 +77,7 @@ void Lexer::skipSpaces() {
     }
 }
 
-std::size_t Lexer::getIndentation() {
+std::size_t Lexer::scanIndentation(std::size_t &begin) {
     std::size_t spaces = 0;
     while (!this->outOfRange()) {
         if (this->source.at(this->position) == ' ') {
@@ -101,6 +86,9 @@ std::size_t Lexer::getIndentation() {
             spaces += tabWidth; 
         } else {
             return spaces;
+        }
+        if (spaces <= this->indentation.back()) {
+            begin++;
         }
         this->position++;
     }
@@ -128,13 +116,13 @@ TokenKind getTokenKind(char c) {
     }
 }
 
-void Lexer::consumeWhileSameKind(Token *token) {
+void Lexer::consumeWhileSameKind(Token &token) {
     while (!this->outOfRange()) {
         char c = this->source.at(this->position);
-        if (getTokenKind(c) != token->kind) {
+        if (getTokenKind(c) != token.kind) {
             return;
         }
-        token->text += c;
+        token.text += c;
         this->position++;
     }
 }
@@ -187,12 +175,12 @@ Token Lexer::next() {
             break;
         case (TokenKind::IntegerLiteral):
             token.text += c;
-            consumeWhileSameKind(&token);
+            consumeWhileSameKind(token);
             token.end = this->position;
             break;
         case (TokenKind::Word):
             token.text += c;
-            consumeWhileSameKind(&token);
+            consumeWhileSameKind(token);
             if (token.text == "return") {
                 token.kind = TokenKind::Return;
             } else {
