@@ -1,12 +1,15 @@
 # PhyLang
 
-PhyLang is a compiled language in development. Its compiler is written in c++20 and will initially target x86-64 assembly on Linux.
+PhyLang is a compiled language in development. Its compiler is written in c++20 and will initially
+target x86-64 assembly on Linux.
 
 ## Language design
 
 PhyLang uses Python-style indentation to define blocks for functions, loops, and conditionals.
-An increase in indentations starts a block; a decrease ends one or more blocks and must return to a previous indentation level. At the start of a line, each tab counts as four spaces for indentation.
+An increase in indentations starts a block; a decrease ends one or more blocks and must
+return to a previous indentation level. At the start of a line, each tab counts as four spaces for indentation.
 Blank lines do not change the block structure. Examples use four spaces per level as a style convention.
+Identifiers start with an ASCII letter or underscore and may contain digits after the first character.
 
 This is a sketch of the proposed syntax, not a program the compiler can run yet:
 
@@ -25,7 +28,8 @@ In this sketch, `return n` is still inside the function but outside the loop. `r
 
 ## Current status
 The lexer emits one token at a time and records each token's byte range in the source.
-It recognizes integer's, words, the `return` keyword, `+`, and both LF and CRLF line endings. There is no parser or assembly output yet.
+It recognizes integer's, identifiers, the `return` keyword, `+`, and both LF and CRLF
+line endings. There is no parser or assembly output yet.
 
 ## Run the lexer tests
 
