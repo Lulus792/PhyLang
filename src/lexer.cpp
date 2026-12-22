@@ -25,8 +25,8 @@ Token Lexer::makeInvalidIndentation(std::size_t begin) {
     };
 }
 
-std::optional<std::size_t> Lexer::findIndentationLevel(std::size_t spaces) {
-    auto target = std::ranges::find(this->indentation, spaces);
+std::optional<std::size_t> Lexer::findIndentationLevel(std::size_t indentationWidth) {
+    auto target = std::ranges::find(this->indentation, indentationWidth);
     if (target == this->indentation.end()) {
         return std::nullopt; 
     }
@@ -39,7 +39,7 @@ Token Lexer::checkForIndentation() {
     }
 
     std::size_t begin = this->position;
-    std::size_t indentationWidth = this->scanIndentation(begin);
+    const std::size_t indentationWidth = this->scanIndentation(begin);
 
     if (this->outOfRange()) {
         return Token{};
@@ -80,17 +80,22 @@ void Lexer::skipSpacesAndTabs() {
 
 std::size_t Lexer::scanIndentation(std::size_t &begin) {
     std::size_t indentationWidth = 0;
+    const std::size_t previousWidth = this->indentation.back();
     while (!this->outOfRange()) {
         std::size_t width = {};
-        if (this->source.at(this->position) == ' ') {
-            width = 1;
-        } else if (this->source.at(this->position) == '\t') {
-            width = tabWidth;
-        } else {
-            return indentationWidth;
+        const char c = this->source.at(this->position);
+        switch (c) {
+            case (' '):
+                width = 1;
+                break;
+            case ('\t'):
+                width = tabWidth;
+                break;
+            default:
+                return indentationWidth;
         }
-        if (indentationWidth <= this->indentation.back() &&
-            indentationWidth + width > indentation.back()) {
+        if (indentationWidth <= previousWidth &&
+            indentationWidth + width > previousWidth) {
             begin = this->position;
         }
         indentationWidth += width;
@@ -105,8 +110,6 @@ TokenKind getTokenKind(char c) {
             return TokenKind::Plus;
         case ('\n'):
             return TokenKind::LineFeed;
-        case ('\t'):
-            return TokenKind::Tabulator;
         case ('\r'):
             return TokenKind::CarriageReturn;
         default:

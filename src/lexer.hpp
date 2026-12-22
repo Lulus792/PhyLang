@@ -13,7 +13,6 @@ enum class TokenKind {
     EndOfFile,
     Word,
     LineFeed,
-    Tabulator,
     CarriageReturn,
     NewLine,
     Indent,
@@ -47,7 +46,7 @@ private:
     void skipSpacesAndTabs();
     std::size_t scanIndentation(std::size_t &begin);
     void consumeWhileSameKind(Token &token);
-    std::optional<std::size_t> findIndentationLevel(std::size_t spaces);
+    std::optional<std::size_t> findIndentationLevel(std::size_t indentationWidth);
     Token makeInvalidIndentation(std::size_t begin);
 
 public:

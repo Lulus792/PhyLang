@@ -288,6 +288,35 @@ void test_nested_tab_indentation() {
     expectToken(lexer, TokenKind::EndOfFile, {}, 11, 11);
 }
 
+void test_mixed_indentation_crossing() {
+    Lexer lexer("a\n    b\n  \t  c");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 6);
+    expectToken(lexer, TokenKind::Word, "b", 6, 7);
+    expectToken(lexer, TokenKind::NewLine, {}, 7, 8);
+    expectToken(lexer, TokenKind::Indent, {}, 10, 13);
+    expectToken(lexer, TokenKind::Word, "c", 13, 14);
+    expectToken(lexer, TokenKind::Dedent, {}, 14, 14);
+    expectToken(lexer, TokenKind::Dedent, {}, 14, 14);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 14, 14);
+}
+
+void test_invalid_mixed_indentation() {
+    Lexer lexer("a\n        b\n\t c");
+
+    expectToken(lexer, TokenKind::Word, "a", 0, 1);
+    expectToken(lexer, TokenKind::NewLine, {}, 1, 2);
+    expectToken(lexer, TokenKind::Indent, {}, 2, 10);
+    expectToken(lexer, TokenKind::Word, "b", 10, 11);
+    expectToken(lexer, TokenKind::NewLine, {}, 11, 12);
+    expectToken(lexer, TokenKind::InvalidIndentation, {}, 12, 14);
+    expectToken(lexer, TokenKind::Word, "c", 14, 15);
+    expectToken(lexer, TokenKind::Dedent, {}, 15, 15);
+    expectToken(lexer, TokenKind::EndOfFile, {}, 15, 15);
+}
+
 int main() {
     test_plus_with_spaces();
     test_plus_plus();
@@ -311,4 +340,6 @@ int main() {
     test_tab_causes_dedent();
     test_two_tabs_match_eight_spaces();
     test_nested_tab_indentation();
+    test_mixed_indentation_crossing();
+    test_invalid_mixed_indentation();
 }
