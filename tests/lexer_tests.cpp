@@ -317,7 +317,7 @@ void test_invalid_mixed_indentation() {
     expectToken(lexer, TokenKind::EndOfFile, {}, 15, 15);
 }
 
-void test_variable_reading() {
+void test_identifiers() {
     Lexer lexer("return1 variable42 _value 42 return");
 
     expectToken(lexer, TokenKind::Identifier, "return1", 0, 7);
@@ -353,5 +353,5 @@ int main() {
     test_nested_tab_indentation();
     test_mixed_indentation_crossing();
     test_invalid_mixed_indentation();
-    test_variable_reading();
+    test_identifiers();
 }

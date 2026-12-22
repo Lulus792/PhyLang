@@ -124,25 +124,18 @@ static TokenKind getTokenKind(char c) {
 }
 
 void Lexer::consumeTokenText(Token &token) {
-    if (token.kind == TokenKind::IntegerLiteral) {
-        while (!this->outOfRange()) {
-            const char c = this->source.at(this->position);
-            if (token.kind != getTokenKind(c)) {
-                return;
-            }
-            token.text += c;
-            this->position++;
+    while (!this->outOfRange()) {
+        const char c = this->source.at(this->position);
+        const TokenKind kind = getTokenKind(c);
+        const bool sameKind = kind == token.kind;
+        const bool digitInIdentifier =
+            token.kind == TokenKind::Identifier &&
+            kind == TokenKind::IntegerLiteral;
+        if (!sameKind && !digitInIdentifier) {
+            break;
         }
-    } else {
-        while (!this->outOfRange()) {
-            const char c = this->source.at(this->position);
-            const TokenKind kind = getTokenKind(c);
-            if (kind != TokenKind::IntegerLiteral  && kind != TokenKind::Identifier) {
-                return;
-            }
-            token.text += c;
-            this->position++;
-        }
+        token.text += c;
+        this->position++;
     }
 }
 
