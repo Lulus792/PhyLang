@@ -39,8 +39,7 @@ Token Lexer::checkForIndentation() {
     }
 
     std::size_t begin = this->position;
-    std::size_t invalidbegin = begin;
-    std::size_t spaces = this->scanIndentation(begin);
+    std::size_t indentationWidth = this->scanIndentation(begin);
 
     if (this->outOfRange()) {
         return Token{};
@@ -51,18 +50,18 @@ Token Lexer::checkForIndentation() {
         return Token {};
     }
 
-    if (this->indentation.back() < spaces) {
-        this->indentation.push_back(spaces);
+    if (this->indentation.back() < indentationWidth) {
+        this->indentation.push_back(indentationWidth);
         return Token {
             .kind = TokenKind::Indent,
             .text = {},
             .begin = begin,
             .end = this->position,
         };
-    } else if (this->indentation.back() > spaces) {
-        const auto level = findIndentationLevel(spaces);
+    } else if (this->indentation.back() > indentationWidth) {
+        const auto level = findIndentationLevel(indentationWidth);
         if (!level) {
-            return makeInvalidIndentation(invalidbegin);
+            return makeInvalidIndentation(begin);
         }
         this->pendingDedents = (this->indentation.size() - 1) - *level;
 
@@ -71,28 +70,33 @@ Token Lexer::checkForIndentation() {
     return Token{};
 }
 
-void Lexer::skipSpaces() {
-    while (!this->outOfRange() && this->source.at(this->position) == ' ') {
+void Lexer::skipSpacesAndTabs() {
+    while (!this->outOfRange() &&
+            (this->source.at(this->position) == ' ' ||
+            this->source.at(this->position) == '\t')) {
         this->position++;
     }
 }
 
 std::size_t Lexer::scanIndentation(std::size_t &begin) {
-    std::size_t spaces = 0;
+    std::size_t indentationWidth = 0;
     while (!this->outOfRange()) {
+        std::size_t width = {};
         if (this->source.at(this->position) == ' ') {
-            spaces++;
+            width = 1;
         } else if (this->source.at(this->position) == '\t') {
-            spaces += tabWidth; 
+            width = tabWidth;
         } else {
-            return spaces;
+            return indentationWidth;
         }
-        if (spaces <= this->indentation.back()) {
-            begin++;
+        if (indentationWidth <= this->indentation.back() &&
+            indentationWidth + width > indentation.back()) {
+            begin = this->position;
         }
+        indentationWidth += width;
         this->position++;
     }
-    return spaces;
+    return indentationWidth;
 }
 
 TokenKind getTokenKind(char c) {
@@ -136,7 +140,7 @@ Token Lexer::next() {
         this->last = token.kind;
         return token;
     }
-    skipSpaces();
+    skipSpacesAndTabs();
     if (this->position >= this->size) {
         if (this->indentation.back() != 0) {
             return this->emitDedent();
@@ -174,17 +178,11 @@ Token Lexer::next() {
             }
             break;
         case (TokenKind::IntegerLiteral):
-            token.text += c;
-            consumeWhileSameKind(token);
-            token.end = this->position;
-            break;
         case (TokenKind::Word):
             token.text += c;
             consumeWhileSameKind(token);
-            if (token.text == "return") {
+            if (token.kind == TokenKind::Word && token.text == "return") {
                 token.kind = TokenKind::Return;
-            } else {
-                token.kind = TokenKind::Word;
             }
             token.end = this->position;
             break;

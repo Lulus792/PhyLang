@@ -90,7 +90,6 @@ void test_return_line() {
 void test_newline() {
     Lexer lexer("return\t42\r\nreturn 7");
     expectToken(lexer, TokenKind::Return, "return", 0, 6);
-    expectToken(lexer, TokenKind::Tabulator, {}, 6, 7);
     expectToken(lexer, TokenKind::IntegerLiteral, "42", 7, 9);
     expectToken(lexer, TokenKind::NewLine, {}, 9, 11);
     expectToken(lexer, TokenKind::Return, "return", 11, 17);

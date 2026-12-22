@@ -44,7 +44,7 @@ private:
     }
     Token emitDedent();
     Token checkForIndentation();
-    void skipSpaces();
+    void skipSpacesAndTabs();
     std::size_t scanIndentation(std::size_t &begin);
     void consumeWhileSameKind(Token &token);
     std::optional<std::size_t> findIndentationLevel(std::size_t spaces);
