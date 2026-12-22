@@ -11,5 +11,5 @@ private:
     void advance();
 
 public:
-    Parser(Lexer &lexer);
+    explicit Parser(Lexer &lexer);
 };
