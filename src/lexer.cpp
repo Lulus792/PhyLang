@@ -25,7 +25,7 @@ Token Lexer::makeInvalidIndentation(std::size_t begin) {
     };
 }
 
-std::optional<std::size_t> Lexer::findIndentationLevel(std::size_t indentationWidth) {
+std::optional<std::size_t> Lexer::findIndentationLevel(std::size_t indentationWidth) const {
     auto target = std::ranges::find(this->indentation, indentationWidth);
     if (target == this->indentation.end()) {
         return std::nullopt; 
@@ -104,7 +104,7 @@ std::size_t Lexer::scanIndentation(std::size_t &begin) {
     return indentationWidth;
 }
 
-TokenKind getTokenKind(char c) {
+static TokenKind getTokenKind(char c) {
     switch (c) {
         case ('+'):
             return TokenKind::Plus;
@@ -115,22 +115,34 @@ TokenKind getTokenKind(char c) {
         default:
             if (c >= '0' && c <= '9') {
                 return TokenKind::IntegerLiteral;
-            } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
-                return TokenKind::Word;
+            } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c ==  '_')) {
+                return TokenKind::Identifier;
             } else {
                 return TokenKind::InvalidCharacter;
             }
     }
 }
 
-void Lexer::consumeWhileSameKind(Token &token) {
-    while (!this->outOfRange()) {
-        char c = this->source.at(this->position);
-        if (getTokenKind(c) != token.kind) {
-            return;
+void Lexer::consumeTokenText(Token &token) {
+    if (token.kind == TokenKind::IntegerLiteral) {
+        while (!this->outOfRange()) {
+            const char c = this->source.at(this->position);
+            if (token.kind != getTokenKind(c)) {
+                return;
+            }
+            token.text += c;
+            this->position++;
         }
-        token.text += c;
-        this->position++;
+    } else {
+        while (!this->outOfRange()) {
+            const char c = this->source.at(this->position);
+            const TokenKind kind = getTokenKind(c);
+            if (kind != TokenKind::IntegerLiteral  && kind != TokenKind::Identifier) {
+                return;
+            }
+            token.text += c;
+            this->position++;
+        }
     }
 }
 
@@ -181,10 +193,10 @@ Token Lexer::next() {
             }
             break;
         case (TokenKind::IntegerLiteral):
-        case (TokenKind::Word):
+        case (TokenKind::Identifier):
             token.text += c;
-            consumeWhileSameKind(token);
-            if (token.kind == TokenKind::Word && token.text == "return") {
+            consumeTokenText(token);
+            if (token.kind == TokenKind::Identifier && token.text == "return") {
                 token.kind = TokenKind::Return;
             }
             token.end = this->position;

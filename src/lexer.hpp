@@ -11,7 +11,7 @@ enum class TokenKind {
     IntegerLiteral,
     Plus,
     EndOfFile,
-    Word,
+    Identifier,
     LineFeed,
     CarriageReturn,
     NewLine,
@@ -38,15 +38,15 @@ private:
     std::size_t pendingDedents = 0;
 
 private:
-    inline bool outOfRange() {
+    inline bool outOfRange() const {
         return this->position >= this->size;
     }
     Token emitDedent();
     Token checkForIndentation();
     void skipSpacesAndTabs();
     std::size_t scanIndentation(std::size_t &begin);
-    void consumeWhileSameKind(Token &token);
-    std::optional<std::size_t> findIndentationLevel(std::size_t indentationWidth);
+    void consumeTokenText(Token &token);
+    std::optional<std::size_t> findIndentationLevel(std::size_t indentationWidth) const;
     Token makeInvalidIndentation(std::size_t begin);
 
 public:
