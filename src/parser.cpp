@@ -6,7 +6,10 @@ void Parser::advance() {
 
 std::unique_ptr<Expr> Parser::parsePrimary() {
     if (this->current.kind == TokenKind::IntegerLiteral) {
-        std::unique_ptr<Expr> expr = std::make_unique<IntegerLiteralExpr>(this->current.text);
+        auto expr = std::make_unique<IntegerLiteralExpr>(
+                this->current.text,
+                this->current.begin,
+                this->current.end);
         this->advance();
         return expr;
     }

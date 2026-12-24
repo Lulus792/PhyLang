@@ -13,13 +13,17 @@ struct Expr {
     std::size_t begin;
     std::size_t end;
 
+    Expr(std::size_t begin, std::size_t end) : begin(begin), end(end) {}
     virtual ~Expr() = default;
 };
 
 struct IntegerLiteralExpr : Expr {
     std::string value;
 
-    explicit IntegerLiteralExpr(std::string value) : value(std::move(value)){}
+    explicit IntegerLiteralExpr(std::string value,
+                                std::size_t begin,
+                                std::size_t end) 
+                        : Expr(begin, end), value(std::move(value)){}
 };
 
 struct BinaryExpr : Expr {
@@ -28,9 +32,9 @@ struct BinaryExpr : Expr {
     std::unique_ptr<Expr> right;
 
     BinaryExpr(Operator op, 
-            std::unique_ptr<Expr> left, 
-            std::unique_ptr<Expr> right) 
-        : op(op), left(std::move(left)), right(std::move(right)) {}
+               std::unique_ptr<Expr> left, 
+               std::unique_ptr<Expr> right) 
+        : Expr(left->begin, right->end), op(op), left(std::move(left)), right(std::move(right)) {}
 };
 
 struct Stmt {
