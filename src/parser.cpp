@@ -41,6 +41,9 @@ std::unique_ptr<Stmt> Parser::parseStatement() {
         auto expr = this->parseExpression();
         if (!expr) return nullptr;
         if (this->current.kind == TokenKind::NewLine || this->current.kind == TokenKind::EndOfFile) {
+            if (this->current.kind == TokenKind::NewLine) {
+                this->advance();
+            }
             return std::make_unique<ReturnStmt>(std::move(expr));
         }
     }
@@ -49,4 +52,15 @@ std::unique_ptr<Stmt> Parser::parseStatement() {
 
 Parser::Parser(Lexer &lexer) : lexer(lexer) {
     this->advance();
+}
+
+Program Parser::parseProgram() {
+    Program program{};
+
+    while (this->current.kind != TokenKind::EndOfFile) {
+        auto stmt = this->parseStatement();
+        if (!stmt) throw std::runtime_error("Expected a valid statement");
+        program.statements.push_back(std::move(stmt));
+    }
+    return program;
 }

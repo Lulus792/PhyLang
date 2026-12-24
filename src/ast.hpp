@@ -49,5 +49,5 @@ struct ReturnStmt : Stmt {
 };
 
 struct Program {
-    std::vector<std::unique_ptr<Stmt>> statements;
+    std::vector<std::unique_ptr<Stmt>> statements{};
 };
