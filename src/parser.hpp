@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lexer.hpp"
+#include "ast.hpp"
 
 class Parser {
 private:
@@ -9,6 +10,7 @@ private:
 
 private:
     void advance();
+    std::unique_ptr<Expr> parsePrimary();
 
 public:
     explicit Parser(Lexer &lexer);

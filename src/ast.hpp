@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <utility>
 #include <string>
 #include <cstddef>
 
@@ -18,7 +19,7 @@ struct Expr {
 struct IntegerLiteralExpr : Expr {
     std::string value;
 
-    IntegerLiteralExpr(std::string value) : value(value) {}
+    explicit IntegerLiteralExpr(std::string value) : value(std::move(value)){}
 };
 
 struct BinaryExpr : Expr {
@@ -26,16 +27,18 @@ struct BinaryExpr : Expr {
     std::unique_ptr<Expr> left;
     std::unique_ptr<Expr> right;
 
-    BinaryExpr(std::unique_ptr<Expr> left, std::unique_ptr<Expr> right) { 
-        left = std::move(left);
-        right = std::move(right);
-    }
+    BinaryExpr(Operator op, 
+            std::unique_ptr<Expr> left, 
+            std::unique_ptr<Expr> right) 
+        : op(op), left(std::move(left)), right(std::move(right)) {}
 };
 
-class Stmt {
-
+struct Stmt {
+    virtual ~Stmt() = default;
 };
 
-class ReturnStmt : Stmt {
+struct ReturnStmt : Stmt {
     std::unique_ptr<Expr> returnExpr;
+
+    ReturnStmt(std::unique_ptr<Expr> returnExpr) : returnExpr(std::move(returnExpr)) {}
 };
