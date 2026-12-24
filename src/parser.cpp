@@ -1,4 +1,5 @@
 #include "parser.hpp"
+#include "lexer.hpp"
 
 void Parser::advance() {
     this->current = this->lexer.next();
@@ -32,6 +33,18 @@ std::unique_ptr<Expr> Parser::parseExpression() {
     }
 
     return left;
+}
+
+std::unique_ptr<Stmt> Parser::parseStatement() {
+    if (this->current.kind == TokenKind::Return) {
+        this->advance();
+        auto expr = this->parseExpression();
+        if (!expr) return nullptr;
+        if (this->current.kind == TokenKind::NewLine || this->current.kind == TokenKind::EndOfFile) {
+            return std::make_unique<ReturnStmt>(std::move(expr));
+        }
+    }
+    return nullptr;
 }
 
 Parser::Parser(Lexer &lexer) : lexer(lexer) {
