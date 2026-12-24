@@ -4,6 +4,7 @@
 #include <utility>
 #include <string>
 #include <cstddef>
+#include <vector>
 
 enum class Operator {
     Plus,
@@ -45,4 +46,8 @@ struct ReturnStmt : Stmt {
     std::unique_ptr<Expr> returnExpr;
 
     ReturnStmt(std::unique_ptr<Expr> returnExpr) : returnExpr(std::move(returnExpr)) {}
+};
+
+struct Program {
+    std::vector<std::unique_ptr<Stmt>> statements;
 };
