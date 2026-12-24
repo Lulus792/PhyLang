@@ -1,5 +1,6 @@
 #include "parser.hpp"
 #include "lexer.hpp"
+#include <stdexcept>
 
 void Parser::advance() {
     this->current = this->lexer.next();
@@ -58,6 +59,10 @@ Program Parser::parseProgram() {
     Program program{};
 
     while (this->current.kind != TokenKind::EndOfFile) {
+        if (this->current.kind == TokenKind::NewLine) {
+            this->advance();
+            continue;
+        }
         auto stmt = this->parseStatement();
         if (!stmt) throw std::runtime_error("Expected a valid statement");
         program.statements.push_back(std::move(stmt));
