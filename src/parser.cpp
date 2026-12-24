@@ -17,28 +17,23 @@ std::unique_ptr<Expr> Parser::parsePrimary() {
 }
 
 std::unique_ptr<Expr> Parser::parseExpression() {
-    if (this->current.kind != TokenKind::IntegerLiteral) {
-        return nullptr;
-    }
-    std::unique_ptr<Expr> expr;
-    auto left = std::make_unique<IntegerLiteralExpr>(
-            this->current.text, 
-            this->current.begin, this->
-            current.end);
-    this->advance();
+    auto left = parsePrimary();
+    if (!left) return nullptr;
 
-    switch (this->current.kind) {
-        case (TokenKind::Plus):
-            this->advance();
-            auto right = this->parsePrimary();
-            expr = std::make_unique<BinaryExpr>(Operator::Plus, std::move(left), std::move(right));
-            break;
-        case (TokenKind::IntegerLiteral):
-        case (TokenKind::Identifier):
-            return nullptr;
+    if (current.kind == TokenKind::Plus) {
+        this->advance();
+        auto right = parsePrimary();
+        if (!right) return nullptr;
+
+        return std::make_unique<BinaryExpr>(
+            Operator::Plus,
+            std::move(left),
+            std::move(right)
+        );
     }
-    return expr;
-};
+
+    return left;
+}
 
 Parser::Parser(Lexer &lexer) : lexer(lexer) {
     this->advance();
